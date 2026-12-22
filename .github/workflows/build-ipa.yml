@@ -1,0 +1,23 @@
+name: Build IPA
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: |
+          mkdir -p www
+          cp index.html www/index.html
+          npm install
+          npx cap add ios
+          npx cap sync ios
+      - run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r ../../DanceStudio.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: DanceStudio-ipa, path: DanceStudio.ipa}
